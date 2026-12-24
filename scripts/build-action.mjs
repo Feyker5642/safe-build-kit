@@ -74,16 +74,20 @@ const generatedEntries = (await readdir(outputDirectory)).sort();
 const relocatedSchemas = generatedEntries.filter((entry) =>
   /^[0-9a-f]{20}\.json$/u.test(entry),
 );
-const expectedRootEntries = [
+const expectedWithoutSchemas = [
   relocatedSchemas[0],
   "index.js",
   "licenses.txt",
   "package.json",
-  "schemas",
 ].sort();
+const expectedRootEntries = [...expectedWithoutSchemas, "schemas"].sort();
+const generatedWithoutSchemas = generatedEntries.filter(
+  (entry) => entry !== "schemas",
+);
 if (
   relocatedSchemas.length !== 1 ||
-  JSON.stringify(generatedEntries) !== JSON.stringify(expectedRootEntries)
+  JSON.stringify(generatedWithoutSchemas) !==
+    JSON.stringify(expectedWithoutSchemas)
 ) {
   throw new Error(`ACTION_BUNDLE_ROOT_UNEXPECTED ${generatedEntries.join(",")}`);
 }

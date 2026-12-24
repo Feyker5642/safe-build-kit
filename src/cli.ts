@@ -1,5 +1,10 @@
 #!/usr/bin/env node
+// 管什麼：Safe Build Kit CLI 入口（init / validate / verify / report）。
+// 誰呼叫：使用者終端機、CI 腳本、run-security-demo.mjs 與自動化測試。
+// 子指令參數解析與退出碼契約：0=PASS / 1=FAIL / 2=OPERATIONAL_ERROR / 3=BLOCKED。
 
+import { initBuildPack, type InitProfile } from "./init.js";
+import { publishReportBundle, renderReportBundle } from "./report.js";
 import {
   validateBuildPack,
   type ValidationIssue,
@@ -11,8 +16,9 @@ import {
   type VerifyOptions,
   type VerifyResult,
 } from "./verify.js";
-import { publishReportBundle, renderReportBundle } from "./report.js";
 
+const initUsage =
+  "usage: safe-build init <directory> [--profile personal|controlled]";
 const validateUsage = "usage: safe-build validate <directory>";
 const verifyUsage =
   "usage: safe-build verify <build-pack-directory> --repo <repository> --base <git-ref> --head <git-ref> --evidence <evidence-directory>";
@@ -34,6 +40,21 @@ function outputResult(result: ValidationResult | VerifyResult): void {
   output(result.status);
   for (const issue of result.issues) output(formatIssue(issue));
   process.exitCode = result.exitCode;
+}
+
+function parseInitOptions(
+  arguments_: string[],
+): { directory: string; profile: InitProfile } | null {
+  const [directory, ...rest] = arguments_;
+  if (directory === undefined || directory.trim().length === 0) return null;
+  if (rest.length === 0) return { directory, profile: "personal" };
+  if (rest.length === 2 && rest[0] === "--profile") {
+    const profile = rest[1];
+    if (profile === "personal" || profile === "controlled") {
+      return { directory, profile };
+    }
+  }
+  return null;
 }
 
 function parseVerifyOptions(arguments_: string[]): VerifyOptions | null {
@@ -135,8 +156,32 @@ function parseReportOptions(
   };
 }
 
+async function handleInit(arguments_: string[]): Promise<void> {
+  const options = parseInitOptions(arguments_);
+  if (options === null) {
+    operationalUsage(initUsage);
+    return;
+  }
+  const result = await initBuildPack(options.directory, options.profile);
+  if (result.status !== "PASS") {
+    console.error("OPERATIONAL_ERROR");
+    console.error(`<init> <root> ${result.reason ?? "INIT_FAILED"}`);
+    process.exitCode = result.exitCode;
+    return;
+  }
+  console.log("PASS");
+  console.log(`profile: ${result.profile}`);
+  for (const filename of result.createdFiles) console.log(`created: ${filename}`);
+  process.exitCode = 0;
+}
+
 async function main(): Promise<void> {
   const [command, ...arguments_] = process.argv.slice(2);
+
+  if (command === "init") {
+    await handleInit(arguments_);
+    return;
+  }
 
   if (command === "report") {
     const options = parseReportOptions(arguments_);
