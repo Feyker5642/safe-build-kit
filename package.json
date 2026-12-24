@@ -25,7 +25,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-schemas.mjs",
     "build:action": "npm run build && node scripts/build-action.mjs",
-    "test": "npm run build:action && node --test tests/validate.test.mjs tests/verify.test.mjs tests/report.test.mjs tests/release.test.mjs"
+    "demo": "npm run build && node scripts/run-security-demo.mjs",
+    "test": "npm run build:action && node --test tests/validate.test.mjs tests/verify.test.mjs tests/report.test.mjs tests/release.test.mjs tests/init.test.mjs tests/security-demo.test.mjs"
   },
   "dependencies": {
     "@actions/core": "3.0.1",

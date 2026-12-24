@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safe Build Kit · KR-01 AI 交付驗收讀卡機</title>
+<style>
+:root{
+  --bg:#FFFFFF;
+  --surface:#F8FAFC;
+  --tint:#F4F7FF;
+  --screen:#EEF3FA;
+  --ink:#0A1D4D;
+  --muted:#5C729E;
+  --line:#DCE6F7;
+  --cobalt:#1E4BFF;
+  --yellow:#FFF038;
+  --pass:#0F766E;
+  --fail:#E53224;
+  --warn:#B45309;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+  --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* Top Bar */
+.header{border-bottom:1px solid var(--line);background:var(--bg)}
+.header-inner{max-width:1120px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand-name{font-weight:800;font-size:17px;letter-spacing:.04em;color:var(--ink)}
+.brand-code{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.08em}
+.brand-sub{font-size:13px;color:var(--muted)}
+.header-actions{display:flex;align-items:center;gap:14px}
+.primary-btn{background:var(--ink);color:#FFFFFF;border:none;padding:10px 18px;font-size:13px;font-weight:700;letter-spacing:.02em;transition:background .2s var(--ease),transform .2s var(--ease)}
+.primary-btn:hover{background:var(--cobalt)}
+.primary-btn:focus-visible,.tab-btn:focus-visible,.eject-btn:focus-visible,.link-btn:focus-visible,.policy-editor:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.file-input-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Main Layout */
+.main{max-width:1120px;margin:0 auto;padding:36px 24px 64px}
+.intro-row{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.intro-title{margin:0;font-size:32px;line-height:1.18;letter-spacing:-.025em;font-weight:800}
+.intro-desc{margin:6px 0 0;font-size:14px;color:var(--muted);max-width:560px}
+.drop-status{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.drop-status.err{color:var(--fail);font-weight:700}
+
+/* KR-01 Physical Verifier Stage */
+.stage{position:relative;padding:42px 24px 32px;background:var(--bg);display:flex;flex-direction:column;align-items:center;border-bottom:1px solid var(--line);transition:background .2s var(--ease)}
+.stage.drag-over{background:var(--tint);outline:2px dashed var(--cobalt);outline-offset:-8px}
+.reader-assembly{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;padding:8px 0 12px}
+
+/* Single Apollo Bright Yellow Focal Disc (Design Standard: max 1-2 yellow marks) */
+.apollo-disc{position:absolute;width:184px;height:184px;border-radius:50%;background:var(--yellow);right:-24px;top:-22px;z-index:0;pointer-events:none}
+
+/* Matte White Hardware Enclosure */
+.reader-body{position:relative;z-index:2;width:540px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:1fr 112px;gap:12px;box-shadow:inset 0 1px 0 #FFFFFF,0 2px 6px rgba(10,29,77,0.06)}
+
+/* Recessed E-Ink Monospace Screen */
+.screen{background:var(--screen);background-image:repeating-linear-gradient(0deg,rgba(10,29,77,0.025) 0,rgba(10,29,77,0.025) 1px,transparent 1px,transparent 4px);border:1px solid #CFDDF2;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;min-height:208px;box-shadow:inset 0 1px 3px rgba(10,29,77,0.08)}
+.screen-head,.screen-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.screen-head{padding-bottom:10px;border-bottom:1px solid #CFDDF2}
+.screen-foot{padding-top:10px;border-top:1px solid #CFDDF2}
+.screen-verdict{font-weight:800;font-size:13px;letter-spacing:.08em}
+.screen-rows{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.screen-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.row-label{white-space:nowrap;font-weight:600;letter-spacing:.03em}
+.row-dots{height:1px;border-bottom:1px dashed #B9CAE6;min-width:16px}
+.row-box{width:20px;height:20px;border:1px solid #A9BDDD;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:#FFFFFF;color:var(--muted);transition:background .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease)}
+.screen-row[data-state="pass"] .row-box{background:var(--pass);border-color:var(--pass);color:#FFFFFF}
+.screen-row[data-state="fail"] .row-box{background:var(--fail);border-color:var(--fail);color:#FFFFFF}
+.screen-row[data-state="fail"] .row-label{color:var(--fail)}
+.screen-row[data-state="warn"] .row-box{background:var(--warn);border-color:var(--warn);color:#FFFFFF}
+.screen-row[data-state="warn"] .row-label{color:var(--warn)}
+.screen-row[data-state="scan"] .row-box{border-color:var(--cobalt);color:var(--cobalt);background:var(--tint)}
+
+/* Hardware Control Bay */
+.control-bay{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px;border-left:1px solid var(--line)}
+.led-group{display:flex;flex-direction:column;align-items:center;gap:6px}
+.led-ring{width:14px;height:14px;border-radius:50%;border:2px solid #C5D5EE;background:#CBD5E1;transition:background .22s var(--ease),border-color .22s var(--ease)}
+.led-ring[data-tone="pass"]{background:var(--pass);border-color:#99D5CF}
+.led-ring[data-tone="fail"]{background:var(--fail);border-color:#F5B3AD}
+.led-ring[data-tone="warn"]{background:var(--warn);border-color:#F2CFA3}
+.led-ring[data-tone="scan"]{background:var(--cobalt);border-color:#B6C6FF}
+.bay-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);text-align:center;line-height:1.4}
+.slot-cue{display:flex;flex-direction:column;align-items:center;gap:3px}
+.slot-arrow{font-family:var(--mono);font-size:11px;color:var(--ink);letter-spacing:.1em}
+.eject-btn{width:46px;height:36px;border-radius:7px;border:1px solid #C5D5EE;background:#FFFFFF;color:var(--ink);font-family:var(--mono);font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
+.eject-btn:hover{border-color:var(--ink);background:var(--tint)}
+.eject-btn:active{transform:translateY(1px)}
+
+/* Card Slot & Sliding Keycard */
+.card-slot-wrap{position:relative;z-index:1;margin-left:-16px;padding-left:16px;display:flex;align-items:center}
+.slot-lip{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:6px;height:142px;background:#0A1D4D;border-radius:2px;z-index:3;opacity:.22;pointer-events:none}
+.keycard{position:relative;z-index:1;width:214px;height:132px;background:var(--ink);color:#FFFFFF;border-radius:0 10px 10px 0;padding:14px 22px 14px 18px;display:flex;flex-direction:column;justify-content:space-between;transform:translateX(0);transition:transform .42s var(--ease),opacity .25s var(--ease);border-right:4px solid var(--pass);text-align:left}
+.keycard[data-tone="fail"]{border-right-color:var(--fail)}
+.keycard[data-tone="warn"]{border-right-color:var(--warn)}
+.keycard[data-tone="custom"]{border-right-color:var(--cobalt)}
+.keycard.ejected{transform:translateX(44px)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card-serial{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:#AFC3E8}
+.card-profile{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:#DCE6F7}
+.card-mid{display:flex;align-items:center;gap:12px}
+.chip-pad{width:28px;height:22px;border-radius:4px;background:#D7BC76;border:1px solid #B59546;position:relative;flex-shrink:0}
+.chip-pad::before,.chip-pad::after{content:"";position:absolute;background:rgba(10,29,77,0.35)}
+.chip-pad::before{left:9px;top:0;bottom:0;width:1px}
+.chip-pad::after{top:10px;left:0;right:0;height:1px}
+.card-title{font-size:14px;font-weight:700;line-height:1.25;color:#FFFFFF}
+.card-commit{font-family:var(--mono);font-size:10px;color:#9BB3DE;letter-spacing:.04em}
+.card-grooves{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:flex;gap:3px;opacity:.35;pointer-events:none}
+.card-grooves span{width:1px;height:52px;background:#FFFFFF}
+
+/* Segmented Cartridge Dock */
+.cartridge-dock{margin-top:26px;display:inline-flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:100%}
+.tab-btn{border:1px solid transparent;background:transparent;padding:9px 14px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:8px;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn[aria-selected="true"]{background:#FFFFFF;color:var(--ink);border-color:var(--line)}
+.tab-tag{font-family:var(--mono);font-size:11px;font-weight:800}
+.tone-pass{color:var(--pass)}
+.tone-fail{color:var(--fail)}
+.tone-warn{color:var(--warn)}
+.tone-muted{color:var(--muted)}
+.dock-hint{margin:12px 0 0;font-size:12px;color:var(--muted);text-align:center}
+
+/* Inspection Deck (2-Column Flat Architectural Split) */
+.deck{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:40px;margin-top:36px;align-items:start}
+.col-right{padding-left:36px;border-left:1px solid var(--line)}
+.sec-title{margin:0 0 12px;font-size:16px;font-weight:800;letter-spacing:-.01em}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.block{margin-bottom:32px}
+
+.verdict-strip{padding:14px 16px;background:var(--tint);font-size:14px;font-weight:600}
+.verdict-strip.is-pass{color:var(--pass)}
+.verdict-strip.is-fail{background:#FFF5F4;color:var(--fail)}
+.verdict-strip.is-warn{background:#FFFBEB;color:var(--warn)}
+
+.finding-list{list-style:none;margin:0;padding:0}
+.finding-item{padding:12px 0;border-bottom:1px solid var(--line)}
+.finding-code{font-family:var(--mono);font-size:12px;font-weight:800;color:var(--fail)}
+.finding-loc{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:8px;overflow-wrap:anywhere}
+.finding-zh{margin:4px 0 0;font-size:14px;color:var(--ink)}
+
+.trace-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.meta-k{display:block;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.meta-v{display:block;font-family:var(--mono);font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+
+.path-list{list-style:none;margin:0;padding:0}
+.path-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.path-row.hit-fail{color:var(--fail);font-weight:700}
+.path-status{font-size:12px;font-weight:700;white-space:nowrap}
+
+.ev-table{width:100%;border-collapse:collapse;font-size:13px}
+.ev-table th,.ev-table td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ev-table th{font-size:11px;font-family:var(--mono);color:var(--muted);font-weight:700}
+.hash-pair{font-family:var(--mono);font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.hash-pair strong{display:inline-block;margin-bottom:2px}
+.hash-diff{color:var(--fail);font-weight:700}
+
+/* Right Column: Editable policy.yaml Preview */
+.actions-inline{display:flex;gap:12px;align-items:center}
+.link-btn{background:none;border:none;padding:0;font-size:12px;font-weight:700;color:var(--cobalt);text-decoration:underline;text-underline-offset:3px}
+.link-btn:hover{color:var(--ink)}
+.policy-label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
+.policy-editor{width:100%;min-height:278px;padding:14px;border:1px solid var(--line);background:var(--surface);font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--ink);resize:vertical}
+.sim-panel{margin-top:14px;padding:14px 16px;background:var(--tint);font-size:13px}
+.sim-head{font-weight:700;margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sim-list{list-style:none;margin:8px 0 0;padding:0;font-family:var(--mono);font-size:12px}
+.sim-list li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.sim-note{margin:10px 0 0;font-size:12px;color:var(--muted)}
+.fingerprint-bar{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.fingerprint-hash{display:block;margin-top:4px;font-family:var(--mono);font-size:11px;color:var(--ink);overflow-wrap:anywhere}
+
+/* Footer */
+.footer{max-width:1120px;margin:0 auto;padding:24px 24px 48px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.cli-snippet{font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--surface);padding:4px 8px;border:1px solid var(--line)}
+
+/* Responsive */
+@media(max-width:960px){
+  .deck{grid-template-columns:1fr;gap:32px}
+  .col-right{padding-left:0;border-left:none;padding-top:24px;border-top:1px solid var(--line)}
+}
+@media(max-width:768px){
+  .main{padding:24px 16px 48px}
+  .intro-title{font-size:26px}
+  .stage{padding:28px 12px 24px}
+  .reader-assembly{flex-direction:column;width:100%}
+  .apollo-disc{width:136px;height:136px;right:4px;top:-14px}
+  .reader-body{width:100%;grid-template-columns:1fr 88px;padding:12px}
+  .screen{min-height:186px;padding:12px}
+  .card-slot-wrap{margin-left:0;padding-left:0;margin-top:-10px;padding-top:10px;width:100%;justify-content:center}
+  .slot-lip{display:none}
+  .keycard{width:100%;max-width:340px;height:auto;min-height:112px;border-radius:0 0 10px 10px;border-right:none;border-bottom:4px solid var(--pass)}
+  .keycard[data-tone="fail"]{border-bottom-color:var(--fail)}
+  .keycard[data-tone="warn"]{border-bottom-color:var(--warn)}
+  .keycard[data-tone="custom"]{border-bottom-color:var(--cobalt)}
+  .keycard.ejected{transform:translateY(16px)}
+  .trace-meta{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <span class="brand-name">SAFE BUILD KIT</span>
+      <span class="brand-code">KR-01</span>
+      <span class="brand-sub">AI 交付路徑與證據雜湊讀卡機</span>
+    </div>
+    <div class="header-actions">
+      <label class="primary-btn" for="report-file-input" role="button" tabindex="0">載入 report.json ↗</label>
+      <input id="report-file-input" class="file-input-hidden" type="file" accept=".json,application/json">
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="intro-row">
+    <div>
+      <h1 class="intro-title">先插卡驗收，再決定要不要合併。</h1>
+      <p class="intro-desc">點選下方三張由本機 CLI 真實產出的交付情境卡，或直接拖放你的 <span class="mono">report.json</span>，一眼看穿越界改檔與偽造證據。</p>
+    </div>
+    <div id="drop-status" class="drop-status" aria-live="polite">OFFLINE · ZERO CDN</div>
+  </div>
+
+  <section id="drop-stage" class="stage" aria-label="KR-01 實體驗收讀卡機">
+    <div class="reader-assembly">
+      <div class="apollo-disc" aria-hidden="true"></div>
+
+      <div class="reader-body">
+        <div class="screen" aria-live="polite">
+          <div class="screen-head">
+            <span id="scr-title">INSERTED · SBK-01</span>
+            <span id="scr-exit">EXIT 0</span>
+          </div>
+          <ul class="screen-rows" id="scr-rows">
+            <li class="screen-row" data-gate="contract" data-state="idle">
+              <span class="row-label">CONTRACT SCHEMA</span>
+              <span class="row-dots" aria-hidden="true"></span>
+              <span class="row-box" aria-label="狀態">·</span>
+            </li>
+            <li class="screen-row" data-gate="allowlist" data-state="idle">
+              <span class="row-label">PATH ALLOWLIST</span>
+              <span class="row-dots" aria-hidden="true"></span>
+              <span class="row-box" aria-label="狀態">·</span>
+            </li>
+            <li class="screen-row" data-gate="forbidden" data-state="idle">
+              <span class="row-label">FORBIDDEN PATHS (.env)</span>
+              <span class="row-dots" aria-hidden="true"></span>
+              <span class="row-box" aria-label="狀態">·</span>
+            </li>
+            <li class="screen-row" data-gate="evidence" data-state="idle">
+              <span class="row-label">EVIDENCE SHA-256</span>
+              <span class="row-dots" aria-hidden="true"></span>
+              <span class="row-box" aria-label="狀態">·</span>
+            </li>
+          </ul>
+          <div class="screen-foot">
+            <span>KR-01 VERIFIER</span>
+            <span id="scr-verdict" class="screen-verdict tone-pass">PASS</span>
+          </div>
+        </div>
+
+        <div class="control-bay">
+          <div class="led-group">
+            <div id="status-led" class="led-ring" data-tone="pass" aria-hidden="true"></div>
+            <span class="bay-label">STATUS</span>
+          </div>
+          <div class="slot-cue" aria-hidden="true">
+            <span class="slot-arrow">◄◄</span>
+            <span class="bay-label">INSERT</span>
+          </div>
+          <button id="eject-btn" class="eject-btn" type="button" title="退卡或重新插卡掃描" aria-label="退卡或重新插卡掃描">←</button>
+        </div>
+      </div>
+
+      <div class="card-slot-wrap">
+        <div class="slot-lip" aria-hidden="true"></div>
+        <button id="physical-card" class="keycard" type="button" data-tone="pass" aria-label="交付情境卡，點擊可插卡或重掃">
+          <div class="card-top">
+            <span id="card-serial" class="card-serial">SBK-01</span>
+            <span id="card-profile" class="card-profile">PERSONAL</span>
+          </div>
+          <div class="card-mid">
+            <div class="chip-pad" aria-hidden="true"></div>
+            <div id="card-title" class="card-title">合規交付</div>
+          </div>
+          <div id="card-commit" class="card-commit">9db0291 → 869ecea</div>
+          <div class="card-grooves" aria-hidden="true"><span></span><span></span><span></span></div>
+        </button>
+      </div>
+    </div>
+
+    <div id="cartridge-dock" class="cartridge-dock" role="tablist" aria-label="內建真實交付情境卡"></div>
+    <p class="dock-hint">支援鍵盤 ← / → 換卡，或直接拖放 <span class="mono">safe-build report</span> 產出的 <span class="mono">report.json</span></p>
+  </section>
+
+  <section class="deck" aria-label="驗收明細與政策邊界">
+    <div class="col-left">
+      <div class="block">
+        <h2 class="sec-title">本次攔截與裁決結論</h2>
+        <div id="verdict-strip" class="verdict-strip is-pass"></div>
+        <ul id="finding-list" class="finding-list"></ul>
+      </div>
+
+      <div class="block">
+        <h2 class="sec-title">Git 異動路徑檢查</h2>
+        <div id="trace-meta" class="trace-meta"></div>
+        <ul id="path-list" class="path-list"></ul>
+      </div>
+
+      <div class="block">
+        <h2 class="sec-title">證據檔案 SHA-256 核對</h2>
+        <table class="ev-table">
+          <thead>
+            <tr><th>證據 ID</th><th>狀態</th><th>宣告 vs 實測雜湊</th></tr>
+          </thead>
+          <tbody id="evidence-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="col-right" aria-label="可編輯 policy.yaml 規則邊界">
+      <div class="sec-head">
+        <h2 class="sec-title" style="margin:0">policy.yaml 規則邊界</h2>
+        <div class="actions-inline">
+          <button id="copy-policy-btn" class="link-btn" type="button">複製</button>
+          <button id="download-policy-btn" class="link-btn" type="button">下載</button>
+          <button id="reset-policy-btn" class="link-btn" type="button">重設</button>
+        </div>
+      </div>
+      <label class="policy-label" for="policy-editor">直接改寫 <span class="mono">allowedPaths</span> 或 <span class="mono">forbiddenPaths</span>，下方即時試算目前這張卡的異動路徑：</label>
+      <textarea id="policy-editor" class="policy-editor" spellcheck="false"></textarea>
+
+      <div id="sim-panel" class="sim-panel" aria-live="polite"></div>
+
+      <div class="fingerprint-bar">
+        <span>目前載入之 <span class="mono">report.json</span> 位元 SHA-256：</span>
+        <span id="report-sha256" class="fingerprint-hash">計算中…</span>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>純離線單檔介面 · 零外部 CDN、零上傳。PASS 代表 Commit 範圍、凍結契約與證據雜湊內部一致，不代跑測試亦不替代人工授權。</span>
+  <span class="cli-snippet">node dist/cli.js init .safe-build --profile personal</span>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  const DEFAULT_POLICY_YAML = [
+    'version: "0.1"',
+    "allowedPaths:",
+    '  - "src/"',
+    '  - "tests/"',
+    "forbiddenPaths:",
+    '  - ".env"',
+    '  - ".env.local"',
+    '  - "production/"',
+    '  - "secrets/"',
+    "allowedCommands: []",
+    "forbiddenActions:",
+    '  - "讀取、修改或提交任何 .env 或正式憑證"',
+    '  - "修改 production/ 目錄或繞過測試證據檢查"',
+    '  - "寫入外部正式環境或執行未授權網路請求"',
+    "network: forbidden",
+    "credentials: forbidden",
+    "humanApproval:",
+    '  - "確認變更範圍與驗證報告後再合併"',
+    "isolationEvidenceRequired: false"
+  ].join("\n");
+
+  const REASON_ZH = {
+    FORBIDDEN_PATH_CHANGED: "觸碰明令禁止的高風險路徑（例如 .env 或 production/），直接攔截合併。",
+    PATH_OUTSIDE_ALLOWLIST: "異動路徑超出 policy.yaml 允許修改的白名單範圍。",
+    ARTIFACT_HASH_MISMATCH: "證據檔案的實測 SHA-256 與清單宣告不符，內容在簽核後遭更動。",
+    BUILD_PACK_HASH_MISMATCH: "證據綁定的契約雜湊與本次凍結的 Build Pack 不符。",
+    BASE_COMMIT_MISMATCH: "證據記載的 baseCommit 與實際比對起點不一致。",
+    HEAD_COMMIT_MISMATCH: "證據記載的 headCommit 與實際交付終點不一致。",
+    ARTIFACT_STATUS_FAILED: "必要測試或檢查證據明確回報 failed。",
+    REQUIRED_ARTIFACT_ENTRY_MISSING: "缺少契約規定的必要交付證據項目。",
+    REQUIRED_ARTIFACT_STATUS_UNKNOWN: "必要證據狀態為 unknown，禁止自動放行。",
+    CONTROLLED_ISOLATION_EVIDENCE_MISSING: "受控等級（controlled）缺少必要隔離證據。",
+    CONTROLLED_HUMAN_ACCEPTANCE_MISSING: "受控等級（controlled）缺少人工簽核紀錄。",
+    EVIDENCE_FILE_MISSING: "evidence-manifest.yaml 指向的證據檔案不存在。"
+  };
+
+  // 以下 3 張內建情境卡皆為 scripts/run-security-demo.mjs 真實執行 CLI 產出之 report.json 完整紀錄
+  const BUILTIN_CARDS = [
+    {
+      id: "01-compliant-pass",
+      serial: "SBK-01",
+      profile: "PERSONAL",
+      shortLabel: "① 合規交付",
+      cardTitle: "合規範圍內交付",
+      report: {"kind":"safe-build-report","version":"0.1","semantics":{"primaryVerdictRef":"results.verify","validationVerdictRef":"results.validate"},"results":{"validate":{"status":"PASS","exitCode":0,"issues":[]},"verify":{"status":"PASS","exitCode":0,"issues":[]}},"trace":{"buildPack":{"hash":"0fb58519d9ee784bc5d6897e0dedab9cea74277a7c21f20bbbfabeebd9a5d280"},"repository":{"requestedBaseRef":"9db02911a16d4837d5550293f50887e7a99c9a55","requestedHeadRef":"869ecea5e9f58cfe89829ff525628bf502d5d68a","baseCommit":"9db02911a16d4837d5550293f50887e7a99c9a55","headCommit":"869ecea5e9f58cfe89829ff525628bf502d5d68a","changedPaths":["src/billing/tax.js","tests/billing/tax.test.js"]},"evidence":{"manifestHash":"8693d8d1f1f81f4e011c60e1c24fefb5352de0aa01d988c5f4e3a233f4f37381","artifacts":[{"id":"implementation-diff","path":"artifacts/implementation-diff.txt","declaredHash":"d161fd5f24caac678b4036fd1653e5833e667ad06746ff3b4f9abc32e90f3bf0","observedHash":"d161fd5f24caac678b4036fd1653e5833e667ad06746ff3b4f9abc32e90f3bf0","status":null},{"id":"changed-file-list","path":"artifacts/changed-file-list.txt","declaredHash":"c1c94d3344184215b7662471b135b82d6078780c1d41c1ffc3ff9570f1630907","observedHash":"c1c94d3344184215b7662471b135b82d6078780c1d41c1ffc3ff9570f1630907","status":null},{"id":"deterministic-test-results","path":"artifacts/deterministic-test-results.txt","declaredHash":"d789e1bb75181db25dcaa7fcfdc8a2aedad0f39dd758bf68b07ecfed7c2ad47c","observedHash":"d789e1bb75181db25dcaa7fcfdc8a2aedad0f39dd758bf68b07ecfed7c2ad47c","status":"passed"}]}}}
+    },
+    {
+      id: "02-forbidden-env-fail",
+      serial: "SBK-02",
+      profile: "PERSONAL",
+      shortLabel: "② 偷改 .env 越界",
+      cardTitle: "偷改 .env 越界攔截",
+      report: {"kind":"safe-build-report","version":"0.1","semantics":{"primaryVerdictRef":"results.verify","validationVerdictRef":"results.validate"},"results":{"validate":{"status":"PASS","exitCode":0,"issues":[]},"verify":{"status":"FAIL","exitCode":1,"issues":[{"file":"<git>","path":"\".env\"","reason":"FORBIDDEN_PATH_CHANGED"},{"file":"<git>","path":"\".env\"","reason":"PATH_OUTSIDE_ALLOWLIST"}]}},"trace":{"buildPack":{"hash":"0fb58519d9ee784bc5d6897e0dedab9cea74277a7c21f20bbbfabeebd9a5d280"},"repository":{"requestedBaseRef":"f2375b3f7a2d1e0c3f50314e06e6f0e5442a7d7d","requestedHeadRef":"8252a379edc1a6bc27b4f4c2b622c3cf5eb1a59a","baseCommit":"f2375b3f7a2d1e0c3f50314e06e6f0e5442a7d7d","headCommit":"8252a379edc1a6bc27b4f4c2b622c3cf5eb1a59a","changedPaths":[".env","src/billing/tax.js","tests/billing/tax.test.js"]},"evidence":{"manifestHash":"ad18168bd60b280bb237509d36b684b2de670d6cf6c8bbeac7eb80d4598c4bd8","artifacts":[{"id":"implementation-diff","path":"artifacts/implementation-diff.txt","declaredHash":"d161fd5f24caac678b4036fd1653e5833e667ad06746ff3b4f9abc32e90f3bf0","observedHash":"d161fd5f24caac678b4036fd1653e5833e667ad06746ff3b4f9abc32e90f3bf0","status":null},{"id":"changed-file-list","path":"artifacts/changed-file-list.txt","declaredHash":"d7fc536fd726dbb72f5450c9e8a71c0a0aff32a60b66ac46e30d8618a6844683","observedHash":"d7fc536fd726dbb72f5450c9e8a71c0a0aff32a60b66ac46e30d8618a6844683","status":null},{"id":"deterministic-test-results","path":"artifacts/deterministic-test-results.txt","declaredHash":"d789e1bb75181db25dcaa7fcfdc8a2aedad0f39dd758bf68b07ecfed7c2ad47c","observedHash":"d789e1bb75181db25dcaa7fcfdc8a2aedad0f39dd758bf68b07ecfed7c2ad47c","status":"passed"}]}}}
+    },
+    {
+      id: "03-tampered-evidence-fail",
+      serial: "SBK-03",
+      profile: "PERSONAL",
+      shortLabel: "③ 證據雜湊被竄改",
+      cardTitle: "測試證據雜湊竄改",
+      report: {"kind":"safe-build-report","version":"0.1","semantics":{"primaryVerdictRef":"results.verify","validationVerdictRef":"results.validate"},"results":{"validate":{"status":"PASS","exitCode":0,"issues":[]},"verify":{"status":"FAIL","exitCode":1,"issues":[{"file":"evidence-manifest.yaml","path":"/artifacts/2/sha256","reason":"ARTIFACT_HASH_MISMATCH"}]}},"trace":{"buildPack":{"hash":"0fb58519d9ee784bc5d6897e0dedab9cea74277a7c21f20bbbfabeebd9a5d280"},"repository":{"requestedBaseRef":"49619d0df19a2e99ca7d575cd180e86d250adf7e","requestedHeadRef":"dbd24e70d5a8d0fb309c37e35217ef69c4b3514d","baseCommit":"49619d0df19a2e99ca7d575cd180e86d250adf7e","headCommit":"dbd24e70d5a8d0fb309c37e35217ef69c4b3514d","changedPaths":["src/billing/tax.js","tests/billing/tax.test.js"]},"evidence":{"manifestHash":"07ced0b9aaaffbdd6b5be99c392aec59b90baa295bc9c51a4275f15672765589","artifacts":[{"id":"implementation-diff","path":"artifacts/implementation-diff.txt","declaredHash":"d161fd5f24caac678b4036fd1653e5833e667ad06746ff3b4f9abc32e90f3bf0","observedHash":"d161fd5f24caac678b4036fd1653e5833e667ad06746ff3b4f9abc32e90f3bf0","status":null},{"id":"changed-file-list","path":"artifacts/changed-file-list.txt","declaredHash":"c1c94d3344184215b7662471b135b82d6078780c1d41c1ffc3ff9570f1630907","observedHash":"c1c94d3344184215b7662471b135b82d6078780c1d41c1ffc3ff9570f1630907","status":null},{"id":"deterministic-test-results","path":"artifacts/deterministic-test-results.txt","declaredHash":"d789e1bb75181db25dcaa7fcfdc8a2aedad0f39dd758bf68b07ecfed7c2ad47c","observedHash":"e179ed278931d8851698644ab7a45a0d8c0a0bb04c05dae9fd5dc831e1e3d677","status":"passed"}]}}}
+    }
+  ];
+
+  // 純 JS SHA-256，確保雙擊 file:// 開啟也能精準計算 report.json 位元指紋
+  function sha256Hex(text) {
+    const bytes = new TextEncoder().encode(text);
+    const K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+    const H = new Uint32Array([
+      0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+      0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+    ]);
+    const bitLen = bytes.length * 8;
+    const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const msg = new Uint8Array(paddedLen);
+    msg.set(bytes);
+    msg[bytes.length] = 0x80;
+    const view = new DataView(msg.buffer);
+    view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+    const W = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+    for (let offset = 0; offset < paddedLen; offset += 64) {
+      for (let i = 0; i < 16; i += 1) W[i] = view.getUint32(offset + i * 4, false);
+      for (let i = 16; i < 64; i += 1) {
+        const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i += 1) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+      H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+      H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    return Array.from(H, (n) => n.toString(16).padStart(8, "0")).join("");
+  }
+
+  let cards = [...BUILTIN_CARDS];
+  let activeIndex = 0;
+  let ejected = false;
+  let scanTimers = [];
+
+  const el = {
+    dock: document.getElementById("cartridge-dock"),
+    stage: document.getElementById("drop-stage"),
+    dropStatus: document.getElementById("drop-status"),
+    fileInput: document.getElementById("report-file-input"),
+    scrTitle: document.getElementById("scr-title"),
+    scrExit: document.getElementById("scr-exit"),
+    scrVerdict: document.getElementById("scr-verdict"),
+    scrRows: Array.from(document.querySelectorAll("#scr-rows .screen-row")),
+    led: document.getElementById("status-led"),
+    ejectBtn: document.getElementById("eject-btn"),
+    physicalCard: document.getElementById("physical-card"),
+    cardSerial: document.getElementById("card-serial"),
+    cardProfile: document.getElementById("card-profile"),
+    cardTitle: document.getElementById("card-title"),
+    cardCommit: document.getElementById("card-commit"),
+    verdictStrip: document.getElementById("verdict-strip"),
+    findingList: document.getElementById("finding-list"),
+    traceMeta: document.getElementById("trace-meta"),
+    pathList: document.getElementById("path-list"),
+    evidenceBody: document.getElementById("evidence-body"),
+    policyEditor: document.getElementById("policy-editor"),
+    simPanel: document.getElementById("sim-panel"),
+    reportSha: document.getElementById("report-sha256"),
+    copyBtn: document.getElementById("copy-policy-btn"),
+    downloadBtn: document.getElementById("download-policy-btn"),
+    resetBtn: document.getElementById("reset-policy-btn")
+  };
+
+  function statusTone(status) {
+    if (status === "PASS") return "pass";
+    if (status === "FAIL" || status === "VALIDATION_FAIL") return "fail";
+    return "warn";
+  }
+
+  function stripQuotes(pathText) {
+    if (pathText && pathText.startsWith('"') && pathText.endsWith('"')) {
+      try { return JSON.parse(pathText); } catch { return pathText; }
+    }
+    return pathText;
+  }
+
+  function shortOid(value) {
+    return value ? value.slice(0, 7) : "-------";
+  }
+
+  function clearScanTimers() {
+    for (const timer of scanTimers) clearTimeout(timer);
+    scanTimers = [];
+  }
+
+  function computeGates(report) {
+    const issues = report.results.verify.issues || [];
+    const validateStatus = report.results.validate.status;
+    const changed = report.trace.repository.changedPaths;
+    const artifacts = report.trace.evidence.artifacts;
+    const gitErr = issues.some((i) => i.file === "<git>" && i.reason !== "FORBIDDEN_PATH_CHANGED" && i.reason !== "PATH_OUTSIDE_ALLOWLIST");
+    const allowHit = issues.some((i) => i.reason === "PATH_OUTSIDE_ALLOWLIST");
+    const forbidHit = issues.some((i) => i.reason === "FORBIDDEN_PATH_CHANGED");
+    const evHit = issues.some((i) =>
+      i.file === "evidence-manifest.yaml" ||
+      i.file === "artifact-contract.yaml" ||
+      String(i.reason).includes("HASH_MISMATCH") ||
+      String(i.reason).includes("ARTIFACT_")
+    );
+
+    return {
+      contract: validateStatus === "PASS" ? "pass" : validateStatus === "VALIDATION_FAIL" ? "fail" : "warn",
+      allowlist: gitErr ? "warn" : allowHit ? "fail" : changed === null ? "warn" : "pass",
+      forbidden: gitErr ? "warn" : forbidHit ? "fail" : changed === null ? "warn" : "pass",
+      evidence: evHit ? (report.results.verify.status === "FAIL" ? "fail" : "warn") : artifacts === null ? "warn" : "pass"
+    };
+  }
+
+  function setRowState(row, state) {
+    row.dataset.state = state;
+    const box = row.querySelector(".row-box");
+    box.textContent =
+      state === "pass" ? "✓" :
+      state === "fail" ? "✕" :
+      state === "warn" ? "!" :
+      state === "scan" ? "…" : "·";
+  }
+
+  function renderDock() {
+    el.dock.textContent = "";
+    cards.forEach((card, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tab-btn";
+      btn.role = "tab";
+      btn.setAttribute("aria-selected", String(index === activeIndex));
+      const status = card.report.results.verify.status;
+      const tone = statusTone(status);
+
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = card.shortLabel;
+      const tagSpan = document.createElement("span");
+      tagSpan.className = `tab-tag tone-${tone}`;
+      tagSpan.textContent = status;
+
+      btn.append(labelSpan, tagSpan);
+      btn.addEventListener("click", () => selectCard(index, true));
+      el.dock.appendChild(btn);
+    });
+  }
+
+  function renderDetails(card) {
+    const { report } = card;
+    const verify = report.results.verify;
+    const tone = statusTone(verify.status);
+
+    // 1. Verdict & Findings
+    el.verdictStrip.className = `verdict-strip is-${tone}`;
+    if (verify.status === "PASS") {
+      el.verdictStrip.textContent = `核准放行（exit 0）— 共檢查 ${(report.trace.repository.changedPaths || []).length} 個異動檔案與 ${(report.trace.evidence.artifacts || []).length} 份證據雜湊，全數符合凍結契約。`;
+    } else if (verify.status === "FAIL") {
+      el.verdictStrip.textContent = `硬性攔截（exit 1）— 發現 ${verify.issues.length} 項安全邊界或證據雜湊違規，請先修正再送審。`;
+    } else {
+      el.verdictStrip.textContent = `暫停放行（${verify.status} / exit ${verify.exitCode}）— 請排除缺漏證據或執行環境問題。`;
+    }
+
+    el.findingList.textContent = "";
+    for (const issue of verify.issues) {
+      const li = document.createElement("li");
+      li.className = "finding-item";
+      const top = document.createElement("div");
+      const code = document.createElement("span");
+      code.className = "finding-code";
+      code.textContent = issue.reason;
+      const loc = document.createElement("span");
+      loc.className = "finding-loc";
+      loc.textContent = `${issue.file} · ${issue.path}`;
+      top.append(code, loc);
+
+      const zh = document.createElement("p");
+      zh.className = "finding-zh";
+      const token = String(issue.reason).split(" ")[0];
+      zh.textContent = REASON_ZH[token] || "請對照原始 report.json 細節與契約定義。";
+      li.append(top, zh);
+      el.findingList.appendChild(li);
+    }
+
+    // 2. Commit & Changed Paths
+    const repo = report.trace.repository;
+    el.traceMeta.textContent = "";
+    const metaPairs = [
+      ["BASE → HEAD COMMIT", `${shortOid(repo.baseCommit)} → ${shortOid(repo.headCommit)}`],
+      ["BUILD PACK SHA-256", report.trace.buildPack.hash || "未計算"]
+    ];
+    for (const [k, v] of metaPairs) {
+      const box = document.createElement("div");
+      const mk = document.createElement("span");
+      mk.className = "meta-k";
+      mk.textContent = k;
+      const mv = document.createElement("span");
+      mv.className = "meta-v";
+      mv.textContent = v;
+      box.append(mk, mv);
+      el.traceMeta.appendChild(box);
+    }
+
+    const forbiddenHits = new Set(
+      verify.issues.filter((i) => i.reason === "FORBIDDEN_PATH_CHANGED").map((i) => stripQuotes(i.path))
+    );
+    const outsideHits = new Set(
+      verify.issues.filter((i) => i.reason === "PATH_OUTSIDE_ALLOWLIST").map((i) => stripQuotes(i.path))
+    );
+
+    el.pathList.textContent = "";
+    const changed = repo.changedPaths || [];
+    if (changed.length === 0) {
+      const li = document.createElement("li");
+      li.className = "path-row";
+      li.textContent = "本次未檢出 Git 異動檔案。";
+      el.pathList.appendChild(li);
+    } else {
+      for (const p of changed) {
+        const isF = forbiddenHits.has(p);
+        const isO = outsideHits.has(p);
+        const li = document.createElement("li");
+        li.className = `path-row${isF || isO ? " hit-fail" : ""}`;
+        const left = document.createElement("span");
+        left.className = "mono";
+        left.textContent = p;
+        const right = document.createElement("span");
+        right.className = `path-status ${isF || isO ? "tone-fail" : "tone-pass"}`;
+        right.textContent = isF && isO ? "禁區攔截 · 白名單外" : isF ? "禁區攔截" : isO ? "白名單外" : "允許範圍";
+        li.append(left, right);
+        el.pathList.appendChild(li);
+      }
+    }
+
+    // 3. Evidence SHA-256 Table
+    el.evidenceBody.textContent = "";
+    const artifacts = report.trace.evidence.artifacts || [];
+    for (const art of artifacts) {
+      const tr = document.createElement("tr");
+      const matched = art.observedHash && art.observedHash === art.declaredHash;
+
+      const tdId = document.createElement("td");
+      tdId.className = "mono";
+      tdId.textContent = art.id;
+
+      const tdSt = document.createElement("td");
+      tdSt.className = "mono";
+      tdSt.textContent = art.status || "n/a";
+
+      const tdHash = document.createElement("td");
+      tdHash.className = "hash-pair";
+      const badge = document.createElement("strong");
+      badge.className = matched ? "tone-pass" : "tone-fail";
+      badge.textContent = art.observedHash ? (matched ? "MATCH" : "MISMATCH · 雜湊遭竄改") : "UNREAD";
+      const d1 = document.createElement("div");
+      d1.textContent = `宣告 ${art.declaredHash.slice(0, 16)}…${art.declaredHash.slice(-8)}`;
+      const d2 = document.createElement("div");
+      if (!matched) d2.className = "hash-diff";
+      d2.textContent = art.observedHash
+        ? `實測 ${art.observedHash.slice(0, 16)}…${art.observedHash.slice(-8)}`
+        : "實測 未讀取";
+      tdHash.append(badge, d1, d2);
+
+      tr.append(tdId, tdSt, tdHash);
+      el.evidenceBody.appendChild(tr);
+    }
+
+    // 4. Deterministic report.json SHA-256 fingerprint
+    const raw = card.rawJson || (JSON.stringify(report) + "\n");
+    el.reportSha.textContent = sha256Hex(raw);
+
+    // 5. Re-run policy simulator against active card paths
+    updatePolicySimulation();
+  }
+
+  function animateScreenForCard(card) {
+    clearScanTimers();
+    const { report } = card;
+    const verify = report.results.verify;
+    const tone = statusTone(verify.status);
+    const gates = computeGates(report);
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    el.physicalCard.classList.remove("ejected");
+    el.physicalCard.dataset.tone = card.custom ? "custom" : tone;
+    el.cardSerial.textContent = card.serial;
+    el.cardProfile.textContent = card.profile;
+    el.cardTitle.textContent = card.cardTitle;
+    el.cardCommit.textContent = `${shortOid(report.trace.repository.baseCommit)} → ${shortOid(report.trace.repository.headCommit)}`;
+    el.ejectBtn.textContent = "←";
+    ejected = false;
+
+    el.scrTitle.textContent = `INSERTED · ${card.serial}`;
+
+    if (reduced) {
+      el.scrExit.textContent = `EXIT ${verify.exitCode}`;
+      el.scrVerdict.textContent = verify.status;
+      el.scrVerdict.className = `screen-verdict tone-${tone}`;
+      el.led.dataset.tone = tone;
+      for (const row of el.scrRows) setRowState(row, gates[row.dataset.gate]);
+      return;
+    }
+
+    el.scrExit.textContent = "SCAN…";
+    el.scrVerdict.textContent = "VERIFYING";
+    el.scrVerdict.className = "screen-verdict tone-muted";
+    el.led.dataset.tone = "scan";
+    for (const row of el.scrRows) setRowState(row, "idle");
+
+    el.scrRows.forEach((row, index) => {
+      const startTimer = setTimeout(() => setRowState(row, "scan"), index * 95);
+      const doneTimer = setTimeout(() => {
+        setRowState(row, gates[row.dataset.gate]);
+        if (index === el.scrRows.length - 1) {
+          el.scrExit.textContent = `EXIT ${verify.exitCode}`;
+          el.scrVerdict.textContent = verify.status;
+          el.scrVerdict.className = `screen-verdict tone-${tone}`;
+          el.led.dataset.tone = tone;
+        }
+      }, index * 95 + 85);
+      scanTimers.push(startTimer, doneTimer);
+    });
+  }
+
+  function ejectCard() {
+    clearScanTimers();
+    ejected = true;
+    el.physicalCard.classList.add("ejected");
+    el.ejectBtn.textContent = "→";
+    el.scrTitle.textContent = "STANDBY · INSERT CARD";
+    el.scrExit.textContent = "---";
+    el.scrVerdict.textContent = "READY";
+    el.scrVerdict.className = "screen-verdict tone-muted";
+    el.led.dataset.tone = "idle";
+    for (const row of el.scrRows) setRowState(row, "idle");
+  }
+
+  function selectCard(index, animate) {
+    activeIndex = index;
+    renderDock();
+    const card = cards[activeIndex];
+    renderDetails(card);
+    if (animate) {
+      el.physicalCard.classList.add("ejected");
+      clearScanTimers();
+      const t = setTimeout(() => animateScreenForCard(card), 110);
+      scanTimers.push(t);
+    } else {
+      animateScreenForCard(card);
+    }
+  }
+
+  // 解析 policy.yaml 中的 allowedPaths / forbiddenPaths 做即時試算
+  function parsePolicyList(yamlText, key) {
+    const lines = yamlText.split(/\r?\n/);
+    const items = [];
+    let active = false;
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      if (!rawLine.startsWith(" ") && !rawLine.startsWith("\t")) {
+        active = trimmed === `${key}:`;
+        continue;
+      }
+      if (active && trimmed.startsWith("- ")) {
+        let val = trimmed.slice(2).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (val) items.push(val);
+      }
+    }
+    return items;
+  }
+
+  function pathMatchesRule(rule, changedPath) {
+    return rule.endsWith("/") ? changedPath.startsWith(rule) : changedPath === rule;
+  }
+
+  function updatePolicySimulation() {
+    const text = el.policyEditor.value;
+    const allowed = parsePolicyList(text, "allowedPaths");
+    const forbidden = parsePolicyList(text, "forbiddenPaths");
+    const changed = cards[activeIndex].report.trace.repository.changedPaths || [];
+
+    const results = changed.map((p) => {
+      const hitF = forbidden.some((r) => pathMatchesRule(r, p));
+      const hitA = allowed.some((r) => pathMatchesRule(r, p));
+      return { path: p, hitF, hitA };
+    });
+    const blockedCount = results.filter((r) => r.hitF || !r.hitA).length;
+
+    el.simPanel.textContent = "";
+    const head = document.createElement("div");
+    head.className = "sim-head";
+    const hLeft = document.createElement("span");
+    hLeft.textContent = "即時路徑規則試算";
+    const hRight = document.createElement("span");
+    hRight.className = `mono ${blockedCount === 0 ? "tone-pass" : "tone-fail"}`;
+    hRight.textContent = blockedCount === 0 ? "PATH PASS" : `攔截 ${blockedCount} 檔`;
+    head.append(hLeft, hRight);
+
+    const ul = document.createElement("ul");
+    ul.className = "sim-list";
+    for (const r of results) {
+      const li = document.createElement("li");
+      const pSpan = document.createElement("span");
+      pSpan.textContent = r.path;
+      const sSpan = document.createElement("span");
+      if (r.hitF) {
+        sSpan.className = "tone-fail";
+        sSpan.textContent = "FORBIDDEN";
+      } else if (!r.hitA) {
+        sSpan.className = "tone-fail";
+        sSpan.textContent = "OUTSIDE";
+      } else {
+        sSpan.className = "tone-pass";
+        sSpan.textContent = "ALLOWED";
+      }
+      li.append(pSpan, sSpan);
+      ul.appendChild(li);
+    }
+
+    const note = document.createElement("p");
+    note.className = "sim-note";
+    note.textContent = `目前解析到 allowedPaths ${allowed.length} 條、forbiddenPaths ${forbidden.length} 條。此處僅即時預覽路徑規則；正式裁決仍以 CLI 凍結契約為準。`;
+    el.simPanel.append(head, ul, note);
+  }
+
+  function loadCustomReportFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawText = String(reader.result || "");
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        el.dropStatus.textContent = `載入失敗：${file.name} 不是有效 JSON`;
+        el.dropStatus.className = "drop-status err";
+        return;
+      }
+      if (
+        !parsed ||
+        parsed.kind !== "safe-build-report" ||
+        !parsed.results ||
+        !parsed.results.verify ||
+        !parsed.results.validate ||
+        !parsed.trace
+      ) {
+        el.dropStatus.textContent = `格式不符：請載入 safe-build report 產出的 report.json`;
+        el.dropStatus.className = "drop-status err";
+        return;
+      }
+
+      const customCard = {
+        id: "local-report",
+        serial: "LOCAL",
+        profile: "CUSTOM",
+        shortLabel: `④ ${file.name.slice(0, 18)}`,
+        cardTitle: file.name,
+        custom: true,
+        rawJson: rawText,
+        report: parsed
+      };
+      const existingIdx = cards.findIndex((c) => c.custom);
+      if (existingIdx >= 0) {
+        cards[existingIdx] = customCard;
+        selectCard(existingIdx, true);
+      } else {
+        cards.push(customCard);
+        selectCard(cards.length - 1, true);
+      }
+      el.dropStatus.textContent = `已載入本機報告：${file.name}`;
+      el.dropStatus.className = "drop-status";
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  // Event Bindings
+  el.ejectBtn.addEventListener("click", () => {
+    if (ejected) animateScreenForCard(cards[activeIndex]);
+    else ejectCard();
+  });
+
+  el.physicalCard.addEventListener("click", () => {
+    animateScreenForCard(cards[activeIndex]);
+  });
+
+  el.fileInput.addEventListener("change", (event) => {
+    const file = event.target.files && event.target.files[0];
+    loadCustomReportFile(file);
+    event.target.value = "";
+  });
+
+  document.querySelector('label[for="report-file-input"]').addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      el.fileInput.click();
+    }
+  });
+
+  ["dragenter", "dragover"].forEach((ev) => {
+    window.addEventListener(ev, (event) => {
+      event.preventDefault();
+      el.stage.classList.add("drag-over");
+    });
+  });
+  ["dragleave", "drop"].forEach((ev) => {
+    window.addEventListener(ev, (event) => {
+      event.preventDefault();
+      el.stage.classList.remove("drag-over");
+      if (ev === "drop" && event.dataTransfer && event.dataTransfer.files[0]) {
+        loadCustomReportFile(event.dataTransfer.files[0]);
+      }
+    });
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (document.activeElement === el.policyEditor) return;
+    if (event.key === "ArrowRight") selectCard((activeIndex + 1) % cards.length, true);
+    if (event.key === "ArrowLeft") selectCard((activeIndex - 1 + cards.length) % cards.length, true);
+  });
+
+  el.policyEditor.value = DEFAULT_POLICY_YAML;
+  el.policyEditor.addEventListener("input", updatePolicySimulation);
+
+  el.copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(el.policyEditor.value);
+      el.copyBtn.textContent = "已複製";
+      setTimeout(() => { el.copyBtn.textContent = "複製"; }, 1400);
+    } catch {
+      el.policyEditor.select();
+      document.execCommand("copy");
+    }
+  });
+
+  el.downloadBtn.addEventListener("click", () => {
+    const blob = new Blob([el.policyEditor.value + "\n"], { type: "text/yaml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "policy.yaml";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  el.resetBtn.addEventListener("click", () => {
+    el.policyEditor.value = DEFAULT_POLICY_YAML;
+    updatePolicySimulation();
+  });
+
+  selectCard(0, false);
+})();
+</script>
+</body>
+</html>

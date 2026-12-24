@@ -1,6 +1,11 @@
+// 管什麼：建置不可竄改的驗證報告紀錄（report.json）並產出阿波羅風格離線簽核 HTML（report.html）。
+// 誰呼叫：src/cli.ts（safe-build report 指令）與 tests/report.test.mjs。
+// HTML 視覺版面修改位置：src/report-html.ts。
+
 import { createHash } from "node:crypto";
 import { lstat, mkdtemp, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { renderApolloReportHtml } from "./report-html.js";
 import type { VerifyExecution } from "./verify.js";
 
 export interface ReportRecord {
@@ -37,16 +42,6 @@ export function serializeReportRecord(report: ReportRecord): string {
   return JSON.stringify(report) + "\n";
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>\"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '\"': "&quot;",
-    "'": "&#39;",
-  })[character]!);
-}
-
 export function renderReportHtml(
   report: ReportRecord,
   reportJson = serializeReportRecord(report),
@@ -54,8 +49,7 @@ export function renderReportHtml(
   const hash = createHash("sha256")
     .update(Buffer.from(reportJson, "utf8"))
     .digest("hex");
-  const content = escapeHtml(reportJson);
-  return `<!doctype html>\n<html><head><meta charset="utf-8"><meta name="safe-build-report-json-sha256" content="${hash}"><title>Safe Build Report</title><style>body{font-family:system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f4f4;padding:1rem}.hash{font-family:monospace}</style></head><body><h1>Safe Build Report</h1><p class="hash">report.json SHA-256: ${hash}</p><pre>${content}</pre></body></html>\n`;
+  return renderApolloReportHtml(report, reportJson, hash);
 }
 
 export function renderReportBundle(execution: VerifyExecution): {
